@@ -114,6 +114,48 @@ enum L10nKey: String {
     case setsSuffix
     case minutesSuffix
     case hoursSuffix
+    case calendar
+    case dashboard
+    case today
+    case previousMonth
+    case nextMonth
+    case notRecorded
+    case latestAt
+    case protein
+    case fat
+    case carbs
+    case exercisesSuffix
+    case sessionsSuffix
+    case activeEnergyTitle
+    case noHealthData
+    case healthEnergyNote
+    case exerciseTimeValue
+    case sleepValue
+    case dashboardPlaceholder
+    case recordsExist
+    case noRecords
+    case listSeparator
+    case exerciseCategory
+    case recordExercise
+    case strengthTraining
+    case healthWorkouts
+    case noHealthWorkouts
+    case distanceKm
+    case healthWorkoutWalking
+    case healthWorkoutRunning
+    case healthWorkoutCycling
+    case healthWorkoutSwimming
+    case healthWorkoutHiking
+    case healthWorkoutYoga
+    case healthWorkoutStrength
+    case healthWorkoutHIIT
+    case healthWorkoutElliptical
+    case healthWorkoutRowing
+    case healthWorkoutDance
+    case healthWorkoutCore
+    case healthWorkoutPilates
+    case healthWorkoutStairs
+    case healthWorkoutOther
 }
 
 @MainActor
@@ -190,9 +232,9 @@ private extension AppLocalization {
             .sleep: "睡眠",
             .healthReferenceDescription: "ヘルスケアから取得した参考値です。手入力の筋トレ記録とは別に扱います。",
             .healthConnect: "ヘルスケアを連携",
-            .healthConnectDescription: "許可すると、ヘルスケアの運動時間・消費エネルギー・睡眠時間を参考表示できます。",
+            .healthConnectDescription: "許可すると、ヘルスケアの消費カロリー、ワークアウト、運動時間、睡眠時間をこの画面に表示します。値は保存せず、端末の外へ送りません。",
             .healthUnavailable: "この端末ではヘルスケア連携を利用できません。",
-            .healthPermissionDenied: "ヘルスケアの読み取り許可がないため、運動・睡眠データは表示していません。",
+            .healthPermissionDenied: "ヘルスケアの読み取り許可がないため、消費カロリーと運動のデータは表示していません。",
             .healthFetchFailed: "ヘルスケアデータを取得できませんでした。",
             .healthKitUnavailable: "HealthKitを利用できない環境です。",
             .noBodyWeightRecords: "まだ体重記録がありません",
@@ -242,7 +284,49 @@ private extension AppLocalization {
             .benchPress: "ベンチプレス",
             .setsSuffix: "%dセット",
             .minutesSuffix: "%@分",
-            .hoursSuffix: "%@時間"
+            .hoursSuffix: "%@時間",
+            .calendar: "カレンダー",
+            .dashboard: "ダッシュボード",
+            .today: "今日",
+            .previousMonth: "前の月",
+            .nextMonth: "次の月",
+            .notRecorded: "未記録",
+            .latestAt: "最新 %@",
+            .protein: "タンパク質",
+            .fat: "脂質",
+            .carbs: "炭水化物",
+            .exercisesSuffix: "%d種目",
+            .sessionsSuffix: "%dセッション",
+            .activeEnergyTitle: "消費カロリー",
+            .noHealthData: "データなし",
+            .healthEnergyNote: "ヘルスケアの値です。筋トレの記録とは別に扱います",
+            .exerciseTimeValue: "運動 %@分",
+            .sleepValue: "睡眠 %@時間",
+            .dashboardPlaceholder: "体重、摂取カロリー、タンパク質、筋トレボリュームの推移グラフは次の更新で追加します。",
+            .recordsExist: "%@の記録あり",
+            .noRecords: "記録なし",
+            .listSeparator: "・",
+            .exerciseCategory: "運動",
+            .recordExercise: "運動を記録",
+            .strengthTraining: "筋トレ",
+            .healthWorkouts: "ヘルスケアの運動",
+            .noHealthWorkouts: "この日のヘルスケアの運動はありません",
+            .distanceKm: "%@km",
+            .healthWorkoutWalking: "ウォーキング",
+            .healthWorkoutRunning: "ランニング",
+            .healthWorkoutCycling: "サイクリング",
+            .healthWorkoutSwimming: "水泳",
+            .healthWorkoutHiking: "ハイキング",
+            .healthWorkoutYoga: "ヨガ",
+            .healthWorkoutStrength: "筋力トレーニング",
+            .healthWorkoutHIIT: "HIIT",
+            .healthWorkoutElliptical: "エリプティカル",
+            .healthWorkoutRowing: "ローイング",
+            .healthWorkoutDance: "ダンス",
+            .healthWorkoutCore: "体幹トレーニング",
+            .healthWorkoutPilates: "ピラティス",
+            .healthWorkoutStairs: "階段",
+            .healthWorkoutOther: "その他の運動"
         ],
         .en: [
             .appName: "Peak Body",
@@ -279,9 +363,9 @@ private extension AppLocalization {
             .sleep: "Sleep",
             .healthReferenceDescription: "Reference values from Apple Health. These are separate from manually entered workout records.",
             .healthConnect: "Connect Health",
-            .healthConnectDescription: "Allow access to show exercise time, active energy, and sleep time from Apple Health.",
+            .healthConnectDescription: "Allow access to show active energy, workouts, exercise time, and sleep from Apple Health here. Values are not stored or sent off the device.",
             .healthUnavailable: "Health data is not available on this device.",
-            .healthPermissionDenied: "Health read permission is not granted, so exercise and sleep data are hidden.",
+            .healthPermissionDenied: "Health read permission is not granted, so energy and workout data are hidden.",
             .healthFetchFailed: "Could not fetch Health data.",
             .healthKitUnavailable: "HealthKit is unavailable in this environment.",
             .noBodyWeightRecords: "No weight records yet",
@@ -331,7 +415,49 @@ private extension AppLocalization {
             .benchPress: "Bench Press",
             .setsSuffix: "%d sets",
             .minutesSuffix: "%@ min",
-            .hoursSuffix: "%@ hr"
+            .hoursSuffix: "%@ hr",
+            .calendar: "Calendar",
+            .dashboard: "Dashboard",
+            .today: "Today",
+            .previousMonth: "Previous month",
+            .nextMonth: "Next month",
+            .notRecorded: "Not recorded",
+            .latestAt: "Latest %@",
+            .protein: "Protein",
+            .fat: "Fat",
+            .carbs: "Carbs",
+            .exercisesSuffix: "%d exercises",
+            .sessionsSuffix: "%d sessions",
+            .activeEnergyTitle: "Active Energy",
+            .noHealthData: "No data",
+            .healthEnergyNote: "From Apple Health. Kept separate from your workout records",
+            .exerciseTimeValue: "Exercise %@ min",
+            .sleepValue: "Sleep %@ hr",
+            .dashboardPlaceholder: "Trend charts for weight, calories, protein, and workout volume will be added in the next update.",
+            .recordsExist: "Recorded: %@",
+            .noRecords: "No records",
+            .listSeparator: ", ",
+            .exerciseCategory: "Exercise",
+            .recordExercise: "Record Exercise",
+            .strengthTraining: "Strength",
+            .healthWorkouts: "Workouts from Health",
+            .noHealthWorkouts: "No workouts from Health on this day",
+            .distanceKm: "%@ km",
+            .healthWorkoutWalking: "Walking",
+            .healthWorkoutRunning: "Running",
+            .healthWorkoutCycling: "Cycling",
+            .healthWorkoutSwimming: "Swimming",
+            .healthWorkoutHiking: "Hiking",
+            .healthWorkoutYoga: "Yoga",
+            .healthWorkoutStrength: "Strength Training",
+            .healthWorkoutHIIT: "HIIT",
+            .healthWorkoutElliptical: "Elliptical",
+            .healthWorkoutRowing: "Rowing",
+            .healthWorkoutDance: "Dance",
+            .healthWorkoutCore: "Core Training",
+            .healthWorkoutPilates: "Pilates",
+            .healthWorkoutStairs: "Stairs",
+            .healthWorkoutOther: "Other Workout"
         ]
     ]
 }

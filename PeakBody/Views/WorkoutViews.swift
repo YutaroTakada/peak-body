@@ -1,41 +1,70 @@
 import SwiftUI
 
+/// 日詳細の「運動」から開く、選択日の運動一覧（SCR-10）。
+/// 手入力の筋トレ（追加・スワイプ削除できる）と、ヘルスケアのワークアウト（読み取り表示のみ）を並べる。
 struct WorkoutListView: View {
     @EnvironmentObject private var recordStore: RecordStore
+    @EnvironmentObject private var healthKitService: HealthKitService
     @EnvironmentObject private var localization: AppLocalization
     @State private var showingForm = false
 
+    let day: Date
+
+    private var records: [WorkoutSession] {
+        recordStore.workouts(on: day)
+    }
+
+    /// 連携済みで、この日の値を読み終えているときのヘルスケアの値
+    private var health: HealthDailySummary? {
+        guard
+            let summary = healthKitService.summary,
+            summary.isAuthorized,
+            Calendar.autoupdatingCurrent.isDate(summary.date, inSameDayAs: day)
+        else { return nil }
+        return summary
+    }
+
     var body: some View {
         List {
-            if recordStore.workouts.isEmpty {
-                EmptyRecordView(text: localization.text(.noWorkoutRecords), systemImage: "figure.strengthtraining.traditional")
-            } else {
-                ForEach(recordStore.workouts) { workout in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(PBFormat.dateTime(workout.performedAt, language: localization.language))
-                                .font(.headline)
-                            Spacer()
-                            Text(localization.text(.setsSuffix, workout.totalSets))
-                                .monospacedDigit()
+            Section(localization.text(.strengthTraining)) {
+                strengthRows
+            }
+
+            if let health {
+                Section {
+                    if health.workouts.isEmpty {
+                        Text(localization.text(.noHealthWorkouts))
+                            .font(PeakTypography.supporting)
+                            .foregroundStyle(PeakColor.textSecondary)
+                    } else {
+                        ForEach(health.workouts) { workout in
+                            HStack(alignment: .firstTextBaseline, spacing: PeakSpacing.sm) {
+                                VStack(alignment: .leading, spacing: PeakSpacing.xxxs) {
+                                    Text("\(localization.text(workout.kind.localizationKey)) \(PBFormat.time.string(from: workout.startDate))")
+                                        .font(PeakTypography.label)
+                                    if let detail = workout.detailText(localization) {
+                                        Text(detail)
+                                            .font(PeakTypography.supporting)
+                                            .foregroundStyle(PeakColor.textSecondary)
+                                    }
+                                }
+                                Spacer(minLength: PeakSpacing.xs)
+                                Text(workout.durationText(localization))
+                                    .font(PeakTypography.body)
+                                    .monospacedDigit()
+                            }
+                            .accessibilityElement(children: .combine)
                         }
-                        Text(workout.exerciseNames)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Text("\(localization.text(.totalVolume)) \(PBFormat.number(workout.totalVolume))kg")
-                            .font(.caption)
                     }
-                    .accessibilityElement(children: .combine)
-                }
-                .onDelete { offsets in
-                    for index in offsets {
-                        recordStore.deleteWorkout(recordStore.workouts[index])
-                    }
+                } header: {
+                    Text(localization.text(.healthWorkouts))
+                } footer: {
+                    Text(localization.text(.healthEnergyNote))
                 }
             }
         }
         .peakScrollableSurface()
-        .navigationTitle(localization.text(.workout))
+        .navigationTitle(localization.text(.exerciseCategory))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -47,7 +76,38 @@ struct WorkoutListView: View {
         }
         .sheet(isPresented: $showingForm) {
             NavigationStack {
-                WorkoutFormView(initialDate: Date())
+                WorkoutFormView(initialDate: recordEntryDate(on: day))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var strengthRows: some View {
+        if records.isEmpty {
+            EmptyRecordView(text: localization.text(.workoutNotRecorded), systemImage: "figure.strengthtraining.traditional")
+        } else {
+            ForEach(records) { workout in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(PBFormat.dateTime(workout.performedAt, language: localization.language))
+                            .font(.headline)
+                        Spacer()
+                        Text(localization.text(.setsSuffix, workout.totalSets))
+                            .monospacedDigit()
+                    }
+                    Text(workout.exerciseNames)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("\(localization.text(.totalVolume)) \(PBFormat.number(workout.totalVolume))kg")
+                        .font(.caption)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .onDelete { offsets in
+                let targets = offsets.map { records[$0] }
+                for record in targets {
+                    recordStore.deleteWorkout(record)
+                }
             }
         }
     }
