@@ -21,7 +21,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>ホーム画面に運動時間、消費エネルギー、睡眠時間を参考表示するために、ヘルスケアの読み取り権限を使用します。</string>
+	<string>カレンダーの日の詳細に、ヘルスケアの消費カロリー、ワークアウト（種類・時間・距離）、運動時間、睡眠時間を表示するために読み取ります。値はアプリに保存せず、端末の外へ送信しません。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

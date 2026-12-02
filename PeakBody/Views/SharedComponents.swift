@@ -186,3 +186,26 @@ struct SaveToolbar: ToolbarContent {
         }
     }
 }
+
+// MARK: - ヘルスケアのワークアウトの表示文言
+
+extension HealthWorkoutSummary {
+    /// 「5.2km・312kcal」。どちらも無ければ nil（0は出さない）。
+    @MainActor
+    func detailText(_ localization: AppLocalization) -> String? {
+        var parts: [String] = []
+        if let distanceMeters, distanceMeters > 0 {
+            parts.append(localization.text(.distanceKm, PBFormat.number(distanceMeters / 1000, fractionDigits: 1)))
+        }
+        if let energyKcal, energyKcal > 0 {
+            parts.append(PBFormat.calories(energyKcal))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: localization.text(.listSeparator))
+    }
+
+    /// 「31分」
+    @MainActor
+    func durationText(_ localization: AppLocalization) -> String {
+        localization.text(.minutesSuffix, PBFormat.number(duration / 60))
+    }
+}

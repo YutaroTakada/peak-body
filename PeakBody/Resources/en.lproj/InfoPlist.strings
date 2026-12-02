@@ -1,0 +1,2 @@
+/* Apple Health read permission (read only; no write permission is requested) */
+"NSHealthShareUsageDescription" = "Peak Body reads active energy, workouts (type, duration, distance), exercise time, and sleep from Apple Health to show them in the day view. Values are not stored in the app or sent off the device.";

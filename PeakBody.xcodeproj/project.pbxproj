@@ -27,6 +27,7 @@
 		100000000000000000000118 /* PeakLayoutTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000021 /* PeakLayoutTokens.swift */; };
 		100000000000000000000119 /* PeakTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000022 /* PeakTypography.swift */; };
 		100000000000000000000120 /* MonthCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000023 /* MonthCalendarView.swift */; };
+		100000000000000000000122 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000025 /* InfoPlist.strings */; };
 		100000000000000000000121 /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 100000000000000000000024 /* DashboardView.swift */; };
 /* End PBXBuildFile section */
 
@@ -54,6 +55,8 @@
 		100000000000000000000021 /* PeakLayoutTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeakLayoutTokens.swift; sourceTree = "<group>"; };
 		100000000000000000000022 /* PeakTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeakTypography.swift; sourceTree = "<group>"; };
 		100000000000000000000023 /* MonthCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthCalendarView.swift; sourceTree = "<group>"; };
+		100000000000000000000026 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		100000000000000000000027 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		100000000000000000000024 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -156,6 +159,7 @@
 			children = (
 				100000000000000000000012 /* Info.plist */,
 				100000000000000000000019 /* SplashPeak06.png */,
+				100000000000000000000025 /* InfoPlist.strings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -230,6 +234,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				100000000000000000000116 /* SplashPeak06.png in Resources */,
+				100000000000000000000122 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -264,6 +269,18 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		100000000000000000000025 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				100000000000000000000026 /* ja */,
+				100000000000000000000027 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		100000000000000000000801 /* Debug */ = {

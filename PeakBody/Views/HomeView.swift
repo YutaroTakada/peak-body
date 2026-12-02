@@ -40,8 +40,7 @@ struct HomeView: View {
 
                     bodyWeightSection(summary: summary)
                     mealSection(summary: summary)
-                    workoutSection(summary: summary)
-                    activeEnergySection
+                    exerciseSection(summary: summary)
                 }
             }
             .padding(.horizontal, PeakSpacing.md)
@@ -75,7 +74,7 @@ struct HomeView: View {
                 BodyWeightListView(day: day)
             case .meal(let day):
                 MealListView(day: day)
-            case .workout(let day):
+            case .exercise(let day):
                 WorkoutListView(day: day)
             }
         }
@@ -168,77 +167,112 @@ struct HomeView: View {
         }
     }
 
-    private func workoutSection(summary: DailyRecordSummary) -> some View {
-        DayRecordSection(
-            title: localization.text(.workout),
-            systemImage: "figure.strengthtraining.traditional",
+    /// 運動: 手入力の筋トレと、ヘルスケアから読み取る消費カロリー・ワークアウト（読み取りのみ。保存・端末外送信はしない）
+    private func exerciseSection(summary: DailyRecordSummary) -> some View {
+        let health = authorizedHealth
+        let hasHealthWorkouts = !(health?.workouts.isEmpty ?? true)
+
+        return DayRecordSection(
+            title: localization.text(.exerciseCategory),
+            systemImage: "figure.run",
             addLabel: localization.text(.recordWorkout),
-            destination: summary.workouts.isEmpty ? nil : DayRecordDestination.workout(selectedDay),
+            destination: summary.workouts.isEmpty && !hasHealthWorkouts ? nil : DayRecordDestination.exercise(selectedDay),
             onAdd: { activeSheet = .workout(entryDate) }
         ) {
+            VStack(alignment: .leading, spacing: PeakSpacing.md) {
+                strengthBlock(summary: summary)
+                if let health {
+                    healthBlock(health)
+                }
+            }
+        } footer: {
+            healthConnectFooter
+        }
+    }
+
+    private func strengthBlock(summary: DailyRecordSummary) -> some View {
+        VStack(alignment: .leading, spacing: PeakSpacing.xs) {
+            SubsectionLabel(text: localization.text(.strengthTraining))
             if summary.workouts.isEmpty {
                 NotRecordedText()
             } else {
                 let exerciseCount = summary.workouts.reduce(0) { $0 + $1.exercises.count }
-                VStack(alignment: .leading, spacing: PeakSpacing.xs) {
-                    MetricLine(
-                        value: "\(PBFormat.number(summary.workoutVolume))kg",
-                        detail: [
-                            localization.text(.sessionsSuffix, summary.workouts.count),
-                            localization.text(.exercisesSuffix, exerciseCount),
-                            localization.text(.setsSuffix, summary.workoutSets)
-                        ].joined(separator: localization.text(.listSeparator))
+                MetricLine(
+                    value: "\(PBFormat.number(summary.workoutVolume))kg",
+                    detail: [
+                        localization.text(.sessionsSuffix, summary.workouts.count),
+                        localization.text(.exercisesSuffix, exerciseCount),
+                        localization.text(.setsSuffix, summary.workoutSets)
+                    ].joined(separator: localization.text(.listSeparator))
+                )
+                ForEach(summary.workouts) { workout in
+                    RecordRow(
+                        leading: PBFormat.time.string(from: workout.performedAt),
+                        detail: workout.exerciseNames,
+                        trailing: localization.text(.setsSuffix, workout.totalSets)
                     )
-                    ForEach(summary.workouts) { workout in
-                        RecordRow(
-                            leading: PBFormat.time.string(from: workout.performedAt),
-                            detail: workout.exerciseNames,
-                            trailing: localization.text(.setsSuffix, workout.totalSets)
-                        )
-                    }
                 }
             }
         }
     }
 
-    /// 消費カロリー（HealthKit 読み取りのみ。保存・端末外送信はしない）
-    private var activeEnergySection: some View {
-        DayRecordSection(
-            title: localization.text(.activeEnergyTitle),
-            systemImage: "flame",
-            addLabel: nil,
-            destination: nil,
-            onAdd: nil
-        ) {
-            if healthKitService.isLoading {
-                ProgressView(localization.text(.checkingHealth))
-                    .font(PeakTypography.supporting)
-                    .foregroundStyle(PeakColor.textSecondary)
-            } else if let health = healthKitService.summary, health.isAuthorized {
-                VStack(alignment: .leading, spacing: PeakSpacing.xxs) {
-                    MetricLine(
-                        value: health.activeEnergyKcal.map(PBFormat.calories) ?? localization.text(.noHealthData),
-                        detail: healthDetail(health)
+    private func healthBlock(_ health: HealthDailySummary) -> some View {
+        VStack(alignment: .leading, spacing: PeakSpacing.xs) {
+            SubsectionLabel(text: localization.text(.activeEnergyTitle))
+            MetricLine(
+                value: health.activeEnergyKcal.map(PBFormat.calories) ?? localization.text(.noHealthData),
+                detail: healthDetail(health)
+            )
+            if !health.workouts.isEmpty {
+                SubsectionLabel(text: localization.text(.healthWorkouts))
+                    .padding(.top, PeakSpacing.xs)
+                ForEach(health.workouts) { workout in
+                    RecordRow(
+                        leading: "\(localization.text(workout.kind.localizationKey)) \(PBFormat.time.string(from: workout.startDate))",
+                        detail: workout.detailText(localization),
+                        trailing: workout.durationText(localization)
                     )
-                    Text(localization.text(.healthEnergyNote))
-                        .font(PeakTypography.caption)
-                        .foregroundStyle(PeakColor.textSecondary)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: PeakSpacing.sm) {
-                    Text(healthKitService.summary?.messageKey.map { localization.text($0) } ?? localization.text(.healthConnectDescription))
-                        .font(PeakTypography.supporting)
-                        .foregroundStyle(PeakColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if healthKitService.summary?.isAvailable ?? true {
-                        Button(localization.text(.healthConnect)) {
-                            Task { await healthKitService.connectAndRefresh(for: selectedDay) }
-                        }
-                        .buttonStyle(PeakSecondaryButtonStyle())
-                    }
                 }
             }
+            Text(localization.text(.healthEnergyNote))
+                .font(PeakTypography.caption)
+                .foregroundStyle(PeakColor.textSecondary)
         }
+    }
+
+    /// 未連携・読み込み中のときだけ出す。リンクの外に置き、ボタンを押せるようにする。
+    @ViewBuilder
+    private var healthConnectFooter: some View {
+        if healthKitService.isLoading {
+            ProgressView(localization.text(.checkingHealth))
+                .font(PeakTypography.supporting)
+                .foregroundStyle(PeakColor.textSecondary)
+        } else if authorizedHealth == nil {
+            VStack(alignment: .leading, spacing: PeakSpacing.sm) {
+                Text(healthKitService.summary?.messageKey.map { localization.text($0) } ?? localization.text(.healthConnectDescription))
+                    .font(PeakTypography.supporting)
+                    .foregroundStyle(PeakColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if healthKitService.summary?.isAvailable ?? true {
+                    Button(localization.text(.healthConnect)) {
+                        Task { await healthKitService.connectAndRefresh(for: selectedDay) }
+                    }
+                    .buttonStyle(PeakSecondaryButtonStyle())
+                }
+            }
+            .padding(.top, PeakSpacing.xs)
+        }
+    }
+
+    /// 連携済みで、選択日の値を読み終えているときのヘルスケアの値
+    private var authorizedHealth: HealthDailySummary? {
+        guard
+            !healthKitService.isLoading,
+            let health = healthKitService.summary,
+            health.isAuthorized,
+            calendar.isDate(health.date, inSameDayAs: selectedDay)
+        else { return nil }
+        return health
     }
 
     private func healthDetail(_ health: HealthDailySummary) -> String? {
@@ -256,13 +290,33 @@ struct HomeView: View {
 // MARK: - 日詳細の部品
 
 /// 日詳細の1項目。見出し行（名前と＋）と、その日の概要。概要をタップするとその日の一覧へ進む。
-private struct DayRecordSection<Summary: View>: View {
+/// footer はリンクの外に置く（連携ボタンなど、概要とは別に押すもの）。
+private struct DayRecordSection<Summary: View, Footer: View>: View {
     let title: String
     let systemImage: String
     let addLabel: String?
     let destination: DayRecordDestination?
     let onAdd: (() -> Void)?
-    @ViewBuilder let summary: () -> Summary
+    let summary: () -> Summary
+    let footer: () -> Footer
+
+    init(
+        title: String,
+        systemImage: String,
+        addLabel: String?,
+        destination: DayRecordDestination?,
+        onAdd: (() -> Void)?,
+        @ViewBuilder summary: @escaping () -> Summary,
+        @ViewBuilder footer: @escaping () -> Footer
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.addLabel = addLabel
+        self.destination = destination
+        self.onAdd = onAdd
+        self.summary = summary
+        self.footer = footer
+    }
 
     var body: some View {
         PeakCard {
@@ -294,8 +348,43 @@ private struct DayRecordSection<Summary: View>: View {
                 } else {
                     summary()
                 }
+
+                footer()
             }
         }
+    }
+}
+
+extension DayRecordSection where Footer == EmptyView {
+    init(
+        title: String,
+        systemImage: String,
+        addLabel: String?,
+        destination: DayRecordDestination?,
+        onAdd: (() -> Void)?,
+        @ViewBuilder summary: @escaping () -> Summary
+    ) {
+        self.init(
+            title: title,
+            systemImage: systemImage,
+            addLabel: addLabel,
+            destination: destination,
+            onAdd: onAdd,
+            summary: summary,
+            footer: { EmptyView() }
+        )
+    }
+}
+
+/// 項目の中の小見出し（筋トレ、消費カロリーなど）
+private struct SubsectionLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(PeakTypography.label)
+            .foregroundStyle(PeakColor.textSecondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -367,7 +456,7 @@ private struct NotRecordedText: View {
 enum DayRecordDestination: Hashable {
     case bodyWeight(Date)
     case meal(Date)
-    case workout(Date)
+    case exercise(Date)
 }
 
 private enum HomeSheet: Identifiable {

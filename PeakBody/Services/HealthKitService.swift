@@ -13,6 +13,8 @@ struct HealthDailySummary: Equatable {
     var exerciseMinutes: Double?
     var sleepHours: Double?
     var messageKey: L10nKey?
+    /// その日のヘルスケアのワークアウト（読み取って表示するだけで、保存しない）
+    var workouts: [HealthWorkoutSummary] = []
 
     static func unavailable(on date: Date, messageKey: L10nKey) -> HealthDailySummary {
         HealthDailySummary(
@@ -21,6 +23,55 @@ struct HealthDailySummary: Equatable {
             isAuthorized: false,
             messageKey: messageKey
         )
+    }
+}
+
+/// ヘルスケアのワークアウト1件の表示用の値。保存も端末外への送信もしない。
+struct HealthWorkoutSummary: Identifiable, Equatable {
+    var id: UUID
+    var kind: HealthWorkoutKind
+    var startDate: Date
+    var duration: TimeInterval
+    var distanceMeters: Double?
+    var energyKcal: Double?
+}
+
+/// ワークアウトの種類（表示名のため、よく使う種類だけを区別する）
+enum HealthWorkoutKind: Equatable {
+    case walking
+    case running
+    case cycling
+    case swimming
+    case hiking
+    case yoga
+    case strengthTraining
+    case highIntensityIntervalTraining
+    case elliptical
+    case rowing
+    case dance
+    case coreTraining
+    case pilates
+    case stairs
+    case other
+
+    var localizationKey: L10nKey {
+        switch self {
+        case .walking: .healthWorkoutWalking
+        case .running: .healthWorkoutRunning
+        case .cycling: .healthWorkoutCycling
+        case .swimming: .healthWorkoutSwimming
+        case .hiking: .healthWorkoutHiking
+        case .yoga: .healthWorkoutYoga
+        case .strengthTraining: .healthWorkoutStrength
+        case .highIntensityIntervalTraining: .healthWorkoutHIIT
+        case .elliptical: .healthWorkoutElliptical
+        case .rowing: .healthWorkoutRowing
+        case .dance: .healthWorkoutDance
+        case .coreTraining: .healthWorkoutCore
+        case .pilates: .healthWorkoutPilates
+        case .stairs: .healthWorkoutStairs
+        case .other: .healthWorkoutOther
+        }
     }
 }
 
@@ -95,6 +146,7 @@ final class HealthKitService: ObservableObject {
                 on: date
             )
             async let sleepHours = sleepHours(on: date)
+            async let workouts = workouts(on: date)
 
             summary = HealthDailySummary(
                 date: date,
@@ -102,7 +154,8 @@ final class HealthKitService: ObservableObject {
                 isAuthorized: true,
                 activeEnergyKcal: try await activeEnergy,
                 exerciseMinutes: try await exerciseMinutes,
-                sleepHours: try await sleepHours
+                sleepHours: try await sleepHours,
+                workouts: try await workouts
             )
             lastErrorKey = nil
         } catch {
@@ -133,6 +186,7 @@ private extension HealthKitService {
         if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
             readTypes.insert(sleep)
         }
+        readTypes.insert(HKObjectType.workoutType())
 
         let _: Void = try await withCheckedThrowingContinuation { continuation in
             healthStore.requestAuthorization(toShare: [], read: readTypes) { success, error in
@@ -145,6 +199,64 @@ private extension HealthKitService {
                 }
             }
         }
+    }
+
+    /// その日に始まったワークアウトを読み取る（読み取りのみ）
+    func workouts(on date: Date) async throws -> [HealthWorkoutSummary] {
+        guard let interval = calendar.dateInterval(of: .day, for: date) else { return [] }
+        let predicate = HKQuery.predicateForSamples(
+            withStart: interval.start,
+            end: interval.end,
+            options: [.strictStartDate]
+        )
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+
+        let samples: [HKWorkout] = try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKObjectType.workoutType(),
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: [sort]
+            ) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                continuation.resume(returning: (samples as? [HKWorkout]) ?? [])
+            }
+            healthStore.execute(query)
+        }
+
+        return samples.map { workout in
+            HealthWorkoutSummary(
+                id: workout.uuid,
+                kind: HealthWorkoutKind(workout.workoutActivityType),
+                startDate: workout.startDate,
+                duration: workout.duration,
+                distanceMeters: Self.distanceMeters(of: workout),
+                energyKcal: workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+                    .sumQuantity()?
+                    .doubleValue(for: .kilocalorie())
+            )
+        }
+    }
+
+    static func distanceMeters(of workout: HKWorkout) -> Double? {
+        let distanceTypes: [HKQuantityTypeIdentifier] = [
+            .distanceWalkingRunning,
+            .distanceCycling,
+            .distanceSwimming,
+            .distanceWheelchair,
+            .distanceDownhillSnowSports
+        ]
+        for identifier in distanceTypes {
+            if let meters = workout.statistics(for: HKQuantityType(identifier))?
+                .sumQuantity()?
+                .doubleValue(for: .meter()) {
+                return meters
+            }
+        }
+        return nil
     }
 
     func quantitySum(
@@ -235,6 +347,28 @@ private extension HealthKitService {
     }
 }
 
+extension HealthWorkoutKind {
+    init(_ type: HKWorkoutActivityType) {
+        switch type {
+        case .walking: self = .walking
+        case .running: self = .running
+        case .cycling, .handCycling: self = .cycling
+        case .swimming: self = .swimming
+        case .hiking: self = .hiking
+        case .yoga: self = .yoga
+        case .traditionalStrengthTraining, .functionalStrengthTraining: self = .strengthTraining
+        case .highIntensityIntervalTraining: self = .highIntensityIntervalTraining
+        case .elliptical: self = .elliptical
+        case .rowing: self = .rowing
+        case .socialDance, .cardioDance: self = .dance
+        case .coreTraining: self = .coreTraining
+        case .pilates: self = .pilates
+        case .stairClimbing, .stairs, .stepTraining: self = .stairs
+        default: self = .other
+        }
+    }
+}
+
 private enum HealthKitError: Error {
     case authorizationDenied
 }
@@ -250,7 +384,17 @@ extension HealthKitService {
             isAuthorized: true,
             activeEnergyKcal: 380,
             exerciseMinutes: 42,
-            sleepHours: 7.2
+            sleepHours: 7.2,
+            workouts: [
+                HealthWorkoutSummary(
+                    id: UUID(),
+                    kind: .running,
+                    startDate: Date(),
+                    duration: 1860,
+                    distanceMeters: 5230,
+                    energyKcal: 312
+                )
+            ]
         )
         return service
     }

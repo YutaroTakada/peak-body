@@ -181,6 +181,7 @@
 | PR1 | マージ済み（#2、2026-11-18） |
 | 要件のシンプル化（docs） | マージ済み（#3、2026-11-18） |
 | PR2 + PR3 | 1本のPR（ブランチ `feature/calendar-shell`、2026-11-23）で実装。共通部品（`PeakCard`、`SummaryMetricView`、`EmptyRecordView`、`PeakPrimaryButtonStyle`、`PeakSecondaryButtonStyle`、`PeakIconButton`）、2タブ、月間カレンダー、日詳細、ダッシュボードの仮画面、外観の固定の削除。画面の背景の修飾子（`peakScreenBackground` / `peakScrollableSurface`）もトークンへ切り替え、PR4までの間も入力フォームと設定がライトモードで読めるようにした |
+| PR2 + PR3 追加（2026-12-03） | 日詳細を体重・食事・運動の3項目にし、消費カロリーとHealthKitのワークアウト（読み取りのみ）を運動へ統合（同じPR #4） |
 | PR4〜PR6 | 未着手 |
 
 ### 8.1 要確認
